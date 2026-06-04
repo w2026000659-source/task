@@ -1,0 +1,110 @@
+import React, { useState } from 'react';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, Modal, StyleSheet, Alert } from 'react-native';
+
+export default function App() {
+  // 상태 관리: 탭, 수행평가 목록, 모달 상태
+  const [currentTab, setCurrentTab] = useState('Main'); // 'Main', 'Archive', 'Dashboard'
+  const [tasks, setTasks] = useState([]);
+  
+  // 입력 폼 상태
+  const [modalVisible, setModalVisible] = useState(false);
+  const [resultModalVisible, setResultModalVisible] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  
+  const [subject, setSubject] = useState('');
+  const [type, setType] = useState('');
+  const [date, setDate] = useState('');
+  const [details, setDetails] = useState('');
+  const [resultText, setResultText] = useState('');
+
+  // 1. 수행평가 추가 및 수정 저장
+  const saveTask = () => {
+    if (!subject || !date) {
+      Alert.alert('알림', '과목과 날짜는 꼭 입력해주세요!');
+      return;
+    }
+
+    if (editingId) {
+      setTasks(tasks.map(task => 
+        task.id === editingId 
+          ? { ...task, subject, type, date, details } 
+          : task
+      ));
+    } else {
+      const newTask = {
+        id: Date.now().toString(),
+        subject,
+        type,
+        date,
+        details,
+        isCompleted: false,
+        result: '',
+      };
+      setTasks([...tasks, newTask]);
+    }
+    closeModal();
+  };
+
+  // 2. 수행평가 완료 처리 (메인 창에서 없애기)
+  const completeTask = (id) => {
+    setTasks(tasks.map(task => 
+      task.id === id ? { ...task, isCompleted: true } : task
+    ));
+  };
+
+  // 3. 결과 기록 저장
+  const saveResult = () => {
+    setTasks(tasks.map(task => 
+      task.id === editingId ? { ...task, result: resultText } : task
+    ));
+    setResultModalVisible(false);
+    setEditingId(null);
+    setResultText('');
+  };
+
+  // 모달 열기/닫기 초기화
+  const openEditModal = (task = null) => {
+    if (task) {
+      setEditingId(task.id);
+      setSubject(task.subject);
+      setType(task.type);
+      setDate(task.date);
+      setDetails(task.details);
+    } else {
+      setEditingId(null);
+      setSubject('');
+      setType('');
+      setDate('');
+      setDetails('');
+    }
+    setModalVisible(true);
+  };
+
+  const closeModal = () => {
+    setModalVisible(false);
+    setEditingId(null);
+  };
+
+  const openResultModal = (task) => {
+    setEditingId(task.id);
+    setResultText(task.result || '');
+    setResultModalVisible(true);
+  };
+
+  // 필터링된 데이터
+  const ongoingTasks = tasks.filter(task => !task.isCompleted);
+  const completedTasks = tasks.filter(task => task.isCompleted);
+
+  return (
+    <View style={styles.container}>
+      {/* 상단 헤더 */}
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>
+          {currentTab === 'Main' ? '📚 진행 중인 수행평가' : 
+           currentTab === 'Archive' ? '🗂️ 완료된 보관함' : '📊 내 성취도 요약'}
+        </Text>
+      </View>
+
+      {/* 메인 콘텐츠 영역 */}
+      <ScrollView style={styles.content}>
+        {/* 1. 메인 탭 (진행 중)
